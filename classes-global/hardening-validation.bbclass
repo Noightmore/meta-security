@@ -1,5 +1,3 @@
-# hardening.inc
-
 python __anonymous() {
     features = set((d.getVar("DISTRO_FEATURES") or "").split())
 

@@ -1,4 +1,5 @@
 # hardening.inc
+
 # enables insecure features like passwordless root login, insecure development image features
 # 1 = on; 0 = off (one meaning devel mode is on, so features are not enforced)
 HARDENING_DEVEL ?= "0"
@@ -16,12 +17,18 @@ HARDENING_HOME_MODE ?= "0750"
 HARDENING_HOME_PERMISSIONS ?= "1"
 
 # Root account policy
-# 1 = on; 0 = off
+# 1 = on; 0 = off (0 root account is enabled, 1 root account is disabled)
 HARDENING_DISABLE_ROOT ?= "0"
 
 # Reject insecure development image features
 # 1 = on; 0 = off
 HARDENING_RESTRICT_IMAGE_FEATURES ?= "1"
+
+# sshd hardening
+HARDENING_SSH_PERMIT_ROOT_LOGIN ?= "no"
+HARDENING_SSH_CLIENT_ALIVE_INTERVAL ?= "300"
+HARDENING_SSH_CLIENT_ALIVE_COUNT_MAX ?= "2"
+HARDENING_SSH_TCP_KEEPALIVE ?= "yes"
 
 ## LYNIS hardening settings
 
