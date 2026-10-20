@@ -9,6 +9,9 @@ OVERRIDES:append = "${@':hardening-enforced' if bb.utils.contains('DISTRO_FEATUR
 HARDENING_REQUIRED_FEATURES := "${@bb.utils.contains('DISTRO_FEATURES', 'hardening', ' pam', '', d)}"
 DISTRO_FEATURES:append = "${HARDENING_REQUIRED_FEATURES}"
 
+
+# Hardening-specific config
+
 # Default permissions for newly created files and directories
 HARDENING_UMASK ?= "027"
 # Default permissions for user home directories
@@ -30,7 +33,27 @@ HARDENING_SSH_CLIENT_ALIVE_INTERVAL ?= "300"
 HARDENING_SSH_CLIENT_ALIVE_COUNT_MAX ?= "2"
 HARDENING_SSH_TCP_KEEPALIVE ?= "yes"
 
-## LYNIS hardening settings
+# sysctl hardening
+
+# Disable kernel module loading and unloading at runtime.
+# 0 = allow kernel module loading/unloading
+# 1 = disable module loading/unloading until reboot
+HARDENING_DISABLE_KERNEL_MODULES ?= "0"
+# 0 = permit unprivileged BPF
+# 1 = disable until reboot
+# 2 = disable, but allow administrative reconfiguration
+HARDENING_UNPRIVILEGED_BPF_DISABLED ?= "1"
+# Restrict unprivileged performance monitoring
+HARDENING_PERF_EVENT_PARANOID ?= "3"
+# Control automatic TTY line discipline loading
+HARDENING_TTY_LDISC_AUTOLOAD ?= "0"
+# Magic SysRq permissions bitmask
+HARDENING_KERNEL_SYSRQ ?= "0"
+# IPv4 reverse-path filtering: 0=off, 1=strict, 2=loose
+HARDENING_IPV4_RP_FILTER ?= "1"
+
+
+## LYNIS hardening settings ##
 
 # PAM password policy (pam_unix)
 LYNIS_PASSWORD_MIN_LENGTH ?= "12"
