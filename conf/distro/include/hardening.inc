@@ -12,13 +12,13 @@ DISTRO_FEATURES:append = "${HARDENING_REQUIRED_FEATURES}"
 
 ## User account policies
 # Root account policy
-HARDENING_DISABLE_ROOT ?= "1"
+HARDENING_DISABLE_ROOT ?= "0"
 # Optional administrator account provisioning
 HARDENING_CREATE_ADMIN ?= "1"
 HARDENING_ADMIN_USERNAME ?= "admin"
 HARDENING_ADMIN_GROUP ?= "wheel"
 # No default administrator password.
-# Must be provided explicitly by the image integrator.
+# Must be provided explicitly by the image integrator and should be set in local.conf
 # 2fdee79331ade68ed23c3e35
 HARDENING_ADMIN_PASSWORD_HASH ?= "\$6\$h2ihdbuzxUgLrm78\$NFz7NAyHaaJSngnOLUIdvPukllCgcUHex0dPHnXqcmsJJGytsmn6L/pAl3NkR1XXyoZZrfONwst17n3sajZev/"
 
