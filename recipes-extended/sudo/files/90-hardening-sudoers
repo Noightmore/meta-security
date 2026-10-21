@@ -1,0 +1,5 @@
+# Managed by meta-security hardening feature.
+# Administrative access requires authentication.
+
+%@HARDENING_ADMIN_GROUP@ ALL=(ALL:ALL) ALL
+@HARDENING_ADMIN_USERNAME@ ALL=(ALL:ALL) ALL

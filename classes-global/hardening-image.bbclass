@@ -1,3 +1,5 @@
+# Copyright (C) 2026 RobertH
+
 IMAGE_INSTALL:append = "${@bb.utils.contains('DISTRO_FEATURES', 'hardening', ' packagegroup-hardening', '', d)}"
 IMAGE_INSTALL:append = "${@bb.utils.contains('DISTRO_FEATURES', 'hardening', ' hardening-sysctl', '', d)}"
 
@@ -47,3 +49,92 @@ python hardening_validate_image_features() {
 }
 
 ROOTFS_POSTPROCESS_COMMAND:append = "${@bb.utils.contains('DISTRO_FEATURES', 'hardening', ' hardening_validate_image_features;', '', d)}"
+
+
+# Account provisioning is an image-level operation.
+# extrausers modifies /etc/passwd, /etc/shadow and /etc/group
+# during root filesystem construction.
+
+inherit extrausers
+
+python __anonymous() {
+    import re
+
+    if not bb.utils.contains(
+        'DISTRO_FEATURES', 'hardening', True, False, d
+    ):
+        return
+
+    disable_root = d.getVar('HARDENING_DISABLE_ROOT') == '1'
+    create_admin = d.getVar('HARDENING_CREATE_ADMIN') == '1'
+
+    username = d.getVar('HARDENING_ADMIN_USERNAME') or ''
+    group = d.getVar('HARDENING_ADMIN_GROUP') or ''
+    password_hash = d.getVar('HARDENING_ADMIN_PASSWORD_HASH') or ''
+
+    valid_name = re.compile(r'^[a-z_][a-z0-9_-]*\$?$')
+
+    commands = []
+
+    if create_admin:
+        account_valid = True
+
+        if not username:
+            bb.warn(
+                'Hardening: administrator username is empty; '
+                'skipping account creation'
+            )
+            account_valid = False
+
+        elif not valid_name.fullmatch(username):
+            bb.warn(
+                'Hardening: invalid administrator username; '
+                'skipping account creation'
+            )
+            account_valid = False
+
+        elif username == 'root':
+            bb.warn(
+                'Hardening: administrator username cannot be root; '
+                'skipping account creation'
+            )
+            account_valid = False
+
+        if not password_hash:
+            bb.warn(
+                'Hardening: administrator password hash is empty; '
+                'skipping account creation'
+            )
+            account_valid = False
+
+        if group and not valid_name.fullmatch(group):
+            bb.warn(
+                'Hardening: invalid administrator group; '
+                'skipping group configuration'
+            )
+            group = ''
+
+        if account_valid:
+            commands.append(
+                "useradd -m -p '%s' %s" %
+                (password_hash, username)
+            )
+
+            if group:
+                commands.append('groupadd -f %s' % group)
+                commands.append(
+                    'usermod -aG %s %s' %
+                    (group, username)
+                )
+
+    if disable_root:
+        commands.append('usermod -L root')
+
+    if commands:
+        existing = d.getVar('EXTRA_USERS_PARAMS') or ''
+
+        d.setVar(
+            'EXTRA_USERS_PARAMS',
+            existing + ' ' + '; '.join(commands) + ';'
+        )
+}

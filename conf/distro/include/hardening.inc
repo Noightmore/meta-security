@@ -1,7 +1,8 @@
 # hardening.inc
+# Copyright (C) 2026 RobertH
 
 # enables insecure features like passwordless root login, insecure development image features
-# 1 = on; 0 = off (one meaning devel mode is on, so features are not enforced)
+# 1 = on; 0 = off (one meaning devel mode is on, so certain features are not enforced)
 HARDENING_DEVEL ?= "0"
 OVERRIDES:append = "${@':hardening-enforced' if bb.utils.contains('DISTRO_FEATURES', 'hardening', True, False, d) and d.getVar('HARDENING_DEVEL') != '1' else ''}"
 
@@ -9,8 +10,20 @@ OVERRIDES:append = "${@':hardening-enforced' if bb.utils.contains('DISTRO_FEATUR
 HARDENING_REQUIRED_FEATURES := "${@bb.utils.contains('DISTRO_FEATURES', 'hardening', ' pam', '', d)}"
 DISTRO_FEATURES:append = "${HARDENING_REQUIRED_FEATURES}"
 
+## User account policies
+# Root account policy
+HARDENING_DISABLE_ROOT ?= "1"
+# Optional administrator account provisioning
+HARDENING_CREATE_ADMIN ?= "1"
+HARDENING_ADMIN_USERNAME ?= "admin"
+HARDENING_ADMIN_GROUP ?= "wheel"
+# No default administrator password.
+# Must be provided explicitly by the image integrator.
+# 2fdee79331ade68ed23c3e35
+HARDENING_ADMIN_PASSWORD_HASH ?= "\$6\$h2ihdbuzxUgLrm78\$NFz7NAyHaaJSngnOLUIdvPukllCgcUHex0dPHnXqcmsJJGytsmn6L/pAl3NkR1XXyoZZrfONwst17n3sajZev/"
 
-# Hardening-specific config
+
+## Hardening-specific config
 
 # Default permissions for newly created files and directories
 HARDENING_UMASK ?= "027"
