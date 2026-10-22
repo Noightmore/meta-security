@@ -12,25 +12,18 @@
 # Shared administrator identity validation
 # ---------------------------------------------------------
 
+
 python hardening_get_admin_identity() {
     import os
-    import re
 
-    # Reset results for every invocation.
     d.setVar('HARDENING_VALID_ADMIN_USERNAME', '')
     d.setVar('HARDENING_VALID_ADMIN_GROUP', '')
 
     if d.getVar('HARDENING_CREATE_ADMIN') != '1':
         return
 
-    username = (d.getVar('HARDENING_ADMIN_USERNAME') or '').strip()
-    group = (d.getVar('HARDENING_ADMIN_GROUP') or '').strip()
-
-    valid_name = re.compile(r'^[a-z_][a-z0-9_-]*$')
-
-    if not valid_name.fullmatch(username) or username == 'root':
-        bb.warn('Hardening: invalid administrator username')
-        return
+    username = d.getVar('HARDENING_ADMIN_USERNAME')
+    group = d.getVar('HARDENING_ADMIN_GROUP') or ''
 
     rootfs = d.getVar('IMAGE_ROOTFS')
 
@@ -38,51 +31,33 @@ python hardening_get_admin_identity() {
     group_path = os.path.join(rootfs, 'etc/group')
 
     if not os.path.isfile(passwd_path):
-        bb.warn('Hardening: /etc/passwd not found in image')
+        bb.warn('Hardening: /etc/passwd not found')
         return
 
-    # Check that the administrator exists in the rootfs.
     with open(passwd_path, encoding='utf-8') as f:
         user = next(
             (
-                parts
+                entry
                 for line in f
-                if (parts := line.rstrip('\n').split(':'))
-                and len(parts) >= 7
-                and parts[0] == username
+                if (entry := line.rstrip('\n').split(':'))
+                and len(entry) >= 7
+                and entry[0] == username
             ),
             None
         )
 
     if user is None:
         bb.warn(
-            'Hardening: administrator %s does not exist in image'
+            'Hardening: administrator %s not found in rootfs'
             % username
         )
         return
 
-    # The administrator is valid independently of group membership.
     d.setVar('HARDENING_VALID_ADMIN_USERNAME', username)
 
-    # Group authorization is optional.
-    if not group:
+    if not group or not os.path.isfile(group_path):
         return
 
-    if not valid_name.fullmatch(group):
-        bb.warn(
-            'Hardening: invalid administrator group; '
-            'using user-specific authorization'
-        )
-        return
-
-    if not os.path.isfile(group_path):
-        bb.warn(
-            'Hardening: /etc/group missing; '
-            'using user-specific authorization'
-        )
-        return
-
-    # Verify primary or supplementary group membership.
     with open(group_path, encoding='utf-8') as f:
         for line in f:
             entry = line.rstrip('\n').split(':')
@@ -90,24 +65,12 @@ python hardening_get_admin_identity() {
             if len(entry) < 4 or entry[0] != group:
                 continue
 
-            primary_member = user[3] == entry[2]
-            supplementary_member = username in entry[3].split(',')
-
-            if primary_member or supplementary_member:
+            if username in entry[3].split(',') or user[3] == entry[2]:
                 d.setVar('HARDENING_VALID_ADMIN_GROUP', group)
-            else:
-                bb.warn(
-                    'Hardening: administrator is not a member of %s; '
-                    'using user-specific authorization' % group
-                )
 
-            return
-
-    bb.warn(
-        'Hardening: group %s does not exist; '
-        'using user-specific authorization' % group
-    )
+            break
 }
+
 
 
 # ---------------------------------------------------------
