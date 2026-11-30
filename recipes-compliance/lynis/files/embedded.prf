@@ -8,13 +8,30 @@ profile-name=OpenEmbedded Embedded Audit Profile
 # Repository and package management
 ################################################################################
 
-# Do not refresh distro package repositories on immutable/minimal targets
+# Software updates are managed externally through the
+# OpenEmbedded build and deployment infrastructure.
 refresh-repositories=no
+
+# Lynis is maintained through OpenEmbedded recipes.
+skip-upgrade-test=yes
+
+# Audit results remain on the target.
+upload=no
+
+################################################################################
+# Embedded-specifics
+################################################################################
+
+# lower the resource consumption
+test-scan-mode=light
+test-scan-mode=full
+
 
 ################################################################################
 # Embedded-specific test exclusions
 ################################################################################
-#machine-role=server # lynis does not have an embedded role, server is much better than workstation or personal
+# lynis does not have an embedded role, server is much better than workstation or personal,
+machine-role=server
 
 ## Locate database.
 # A minimal embedded image generally doesn’t need locate.
@@ -44,6 +61,10 @@ skip-test=HRDN-7230
 skip-test=FILE-6310
 
 ################################################################################
+# General hardening tests section
+################################################################################
+
+################################################################################
 # Passwords and authentication
 ################################################################################
 
@@ -55,7 +76,16 @@ skip-test=AUTH-9286
 # Runtime kernel hardening
 ################################################################################
 
-# to be added
+# Disable loading replacement kernels at runtime.
+config-data=sysctl;kernel.kexec_load_disabled;1;1;Disable kexec loading;-;-;category:security;
+
+# Restrict io_uring on purpose-built devices.
+config-data=sysctl;kernel.io_uring_disabled;2;1;Disable io_uring;-;-;category:security;
+
+config-data=sysctl;vm.unprivileged_userfaultfd;0;1;Restrict userfaultfd;-;-;category:security;
+
+# Restrict process tracing through the Yama LSM.
+config-data=sysctl;kernel.yama.ptrace_scope;1 2 3;1;Restrict ptrace;-;-;category:security;
 
 # unnecessary plugins to be disabled -- at least for now as they can cause too much overhead on embedded systems
 # definitely not testing these types of configs on a minimal embedded image for devel
